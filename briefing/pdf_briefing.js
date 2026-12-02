@@ -301,10 +301,25 @@ function pdfColonnes() {
     });
 }
 
+// Pastille jaune « Charte non signée », mesurée pour être dessinée sous (ou à côté) du nom
+function pdfPreparerAlerteCharte(clinicien, police, taille, largeur) {
+    if (clinicien.charte) {
+        return null;
+    }
+    const texte = pdfLigneTronquee(LIBELLE_CHARTE, police, taille, largeur - 8);
+    return { texte, largeur: police.widthOfTextAtSize(pdfTexte(police, texte), taille) + 8, hauteur: taille + 3 };
+}
+
+function pdfDessinerAlerteCharte(page, alerte, x, yHaut, police, taille) {
+    pdfRectangleArrondi(page, x, yHaut, alerte.largeur, alerte.hauteur, 2, { fond: PDF_COULEURS.alerteFond, bordure: PDF_COULEURS.alerteTexte, epaisseur: 0.5 });
+    pdfEcrire(page, alerte.texte, x + 4, yHaut + 1.6, police, taille, PDF_COULEURS.alerteTexte);
+}
+
 // Clinicien inscrit : nom jamais tronqué (coordonnées reportées dans l'annuaire de fin de document)
 function pdfPreparerClinicien(clinicien, polices, largeur) {
     const lignes = pdfLignes(clinicien.nom, polices.regular, 8, largeur);
-    return { lignes, hauteur: PDF_LIGNE_CLINICIEN + (lignes.length - 1) * 10 };
+    const alerte = pdfPreparerAlerteCharte(clinicien, polices.bold, 6, largeur);
+    return { lignes, alerte, hauteur: PDF_LIGNE_CLINICIEN + (lignes.length - 1) * 10 + (alerte ? alerte.hauteur + 1 : 0) };
 }
 
 // Prépare le contenu d'une ligne (textes découpés, pastilles) et calcule sa hauteur
@@ -401,6 +416,9 @@ function pdfDessinerLigne(ctx, rdv, prep, yHaut, index) {
         const largeurTexte = cliniciens.x + cliniciens.largeur - pad - xTexte;
         if (clinicien) {
             clinicien.lignes.forEach((ligne, k) => pdfEcrire(page, ligne, xTexte, haut + 2.5 + k * 10, polices.regular, 8));
+            if (clinicien.alerte) {
+                pdfDessinerAlerteCharte(page, clinicien.alerte, xTexte, haut + 2 + clinicien.lignes.length * 10, polices.bold, 6);
+            }
             haut += clinicien.hauteur;
         } else {
             const champNom = form.createTextField(`${nomChamp}_clinicien_${j + 1}_nom`);
@@ -725,9 +743,11 @@ function pdfPreparerBlocAnnuaire(rdv, polices, largeur) {
                 ...(clinicien.mail ? pdfLignesMail(clinicien.mail, polices.regular, interieur) : []),
             ]
             : [{ texte: pdfTexte(polices.italique, 'Coordonnées non renseignées'), taille: 6.5, absent: true }];
+        const alerte = pdfPreparerAlerteCharte(clinicien, polices.bold, 5.5, interieur);
         const hauteur = 3 + Math.max(nom.length * 8.5, niveau ? niveau.hauteur : 0)
+            + (alerte ? alerte.hauteur + 1.5 : 0)
             + contact.reduce((total, ligne) => total + ligne.taille + 1.8, 0);
-        return { nom, niveau, largeurNiveau, contact, hauteur };
+        return { nom, niveau, largeurNiveau, alerte, contact, hauteur };
     });
 
     const hauteur = 4 + 11 + lieu.length * 8 + 2
@@ -765,6 +785,10 @@ function pdfDessinerBlocAnnuaire(ctx, prep, x, yHaut, largeur, hauteur) {
             y += 8.5;
         });
         y += Math.max(0, (clinicien.niveau ? clinicien.niveau.hauteur : 0) - clinicien.nom.length * 8.5);
+        if (clinicien.alerte) {
+            pdfDessinerAlerteCharte(page, clinicien.alerte, xTexte, y, polices.bold, 5.5);
+            y += clinicien.alerte.hauteur + 1.5;
+        }
         clinicien.contact.forEach(ligne => {
             pdfEcrire(page, ligne.texte, xTexte, y, ligne.absent ? polices.italique : polices.regular, ligne.taille, PDF_COULEURS.doux);
             y += ligne.taille + 1.8;

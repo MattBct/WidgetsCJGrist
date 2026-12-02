@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
-  <!-- Widget Grist générant l'attestation de participation d'un clinicien, imprimable en A4 portrait (PDF via l'impression).
+  <!-- Widget Grist générant l'attestation de participation d'un clinicien, imprimable en A4 portrait (PDF via l'impression)
+  ou téléchargeable au format Word (.docx), avec la même mise en page (voir word_attestation.js).
   Plusieurs modèles configurables (texte, conditions sur le nombre de participations), enregistrés dans les options du widget.
   Le modèle est choisi automatiquement par les conditions, ou imposé manuellement pour un clinicien : ce choix est enregistré
   dans la colonne associée « Modèle imposé » (facultative), et il est respecté par « Imprimer tout ».
@@ -14,6 +15,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Attestations de participation</title>
     <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+    <!-- Export Word : le .docx est un zip de fichiers XML, téléchargé via FileSaver -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <link rel="stylesheet" href="main.css">
   </head>
 
@@ -40,6 +44,7 @@
       <div class="barre-actions">
         <button type="button" class="btn btn-secondaire" id="ouvrir-config" aria-expanded="false">Configurer les modèles</button>
         <button type="button" class="btn btn-secondaire" id="ouvrir-lot" hidden aria-expanded="false" title="Choisir les cliniciens de la vue à imprimer en un seul document">Attestations à imprimer</button>
+        <button type="button" class="btn btn-secondaire" id="exporter-word" title="Télécharger l'attestation au format Word (.docx), avec la mise en page de l'impression">Word</button>
         <button type="button" class="btn btn-principal" id="imprimer" title="Dans la fenêtre d'impression, choisir « Enregistrer au format PDF »">Imprimer / PDF</button>
       </div>
     </nav>
@@ -150,6 +155,7 @@
         <div class="lot-boutons">
           <button type="button" class="btn btn-texte btn-petit" id="lot-tout">Tout cocher</button>
           <button type="button" class="btn btn-texte btn-petit" id="lot-rien">Tout décocher</button>
+          <button type="button" class="btn btn-secondaire btn-petit" id="word-lot" title="Télécharger la sélection dans un seul fichier Word (.docx), une attestation par page">Word</button>
           <button type="button" class="btn btn-principal btn-petit" id="imprimer-lot">Imprimer la sélection</button>
         </div>
       </div>
@@ -166,5 +172,6 @@
     <div id="lot" class="lot"></div>
 
     <script src="script.js"></script>
+    <script src="word_attestation.js"></script>
   </body>
 </html>

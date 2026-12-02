@@ -569,6 +569,8 @@ function afficher() {
     const apercu = $('apercu');
     const enTete = $('clinicien-courant');
     const imprimer = $('imprimer');
+    const exportWord = $('exporter-word');
+    const boutonsSortie = pret => { imprimer.disabled = !pret; exportWord.disabled = !pret; };
 
     if (!colonnesAssociees || !clinicien) {
         message(colonnesAssociees
@@ -577,7 +579,7 @@ function afficher() {
         apercu.innerHTML = '';
         enTete.hidden = true;
         $('panneau-texte').hidden = true;
-        imprimer.disabled = true;
+        boutonsSortie(false);
         return;
     }
 
@@ -594,7 +596,7 @@ function afficher() {
             ? `${d.identite} n’a aucune activité enregistrée (${resumeChiffres(d)}) : aucun modèle ne s’applique.`
             : `Aucun modèle ne s’applique à ${d.identite} (${resumeChiffres(d)}). Choisissez un modèle dans la liste « Modèle » ou ajustez les conditions des modèles.`, 'critique');
         apercu.innerHTML = '';
-        imprimer.disabled = true;
+        boutonsSortie(false);
         return;
     }
 
@@ -616,7 +618,7 @@ function afficher() {
     }
 
     apercu.innerHTML = feuilleHtml(d, modele, cfg);
-    imprimer.disabled = false;
+    boutonsSortie(true);
 }
 
 // Liste déroulante « Modèle » : choix automatique (par les conditions) ou modèle imposé au clinicien sélectionné
@@ -739,6 +741,8 @@ function majPanneauLot() {
         + '. Les filtres et tris de la vue Grist sont appliqués.';
     $('imprimer-lot').textContent = `Imprimer la sélection (${retenues.length})`;
     $('imprimer-lot').disabled = retenues.length === 0;
+    $('word-lot').textContent = `Word (${retenues.length})`;
+    $('word-lot').disabled = retenues.length === 0;
 }
 
 function ouvrirFermerLot() {
@@ -777,6 +781,37 @@ window.addEventListener('afterprint', () => {
     document.body.classList.remove('impression-lot');
     $('lot').innerHTML = '';
 });
+
+// ---------- Export Word (.docx) ----------
+
+// Attestation affichée dans l'aperçu : même clinicien et même modèle (modèle en cours de modification compris)
+function attestationCourante() {
+    if (!colonnesAssociees || !clinicien) {
+        return null;
+    }
+    const cfg = configActive();
+    const d = donnees(clinicien, cfg);
+    const modele = modelePour(d, cfg, { apercuEdition: true });
+    return modele ? { d, modele } : null;
+}
+
+async function exporterWord(bouton, attestations, nomFichier) {
+    if (!attestations.length) {
+        return;
+    }
+    const etiquette = bouton.textContent;
+    bouton.disabled = true;
+    bouton.textContent = 'Word…';
+    try {
+        await wordTelecharger(attestations, configActive(), nomFichier);
+    } catch (e) {
+        console.error('Export Word impossible :', e);
+        message(`Export Word impossible : ${e.message}. Réessayez, ou utilisez « Imprimer / PDF ».`, 'critique');
+    } finally {
+        bouton.textContent = etiquette;
+        bouton.disabled = false;
+    }
+}
 
 // ---------- Texte personnalisé ----------
 
@@ -1041,8 +1076,19 @@ function brancherInterface() {
         document.body.classList.remove('impression-lot');
         window.print();
     });
+    $('exporter-word').addEventListener('click', () => {
+        const attestation = attestationCourante();
+        if (attestation) {
+            exporterWord($('exporter-word'), [attestation], `Attestation ${attestation.d.identite}`);
+        }
+    });
     $('ouvrir-lot').addEventListener('click', ouvrirFermerLot);
     $('imprimer-lot').addEventListener('click', imprimerLot);
+    $('word-lot').addEventListener('click', () => {
+        const attestations = lignesAImprimer().map(({ d, modele }) => ({ d, modele }));
+        const annee = attestations[0]?.d.annee_universitaire ?? '';
+        exporterWord($('word-lot'), attestations, `Attestations ${annee}`.trim());
+    });
     $('lot-tout').addEventListener('click', () => cocherLot(true));
     $('lot-rien').addEventListener('click', () => cocherLot(false));
 

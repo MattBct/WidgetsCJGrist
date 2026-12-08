@@ -13,7 +13,7 @@ const COLONNES = [
     { name: "Creneau_RDV_2", title: "Créneau RDV 2", type: "DateTime", optional: false, description: "Créneau horaire du deuxième rendez-vous" },
     { name: "Lieu_RDV_2", title: "Lieu RDV 2", type: "Ref,Text,Choice", optional: false, description: "Salle du deuxième rendez-vous (colonne Référence, ou colonne formule texte ex. $Lieu_RDV_2.Nom pour afficher le nom de la salle)" },
     { name: "Visioconference", title: "Visioconférence", type: "Bool", optional: true, description: "RDV en visioconférence (affiche une vignette Visio, le RDV reste dans sa salle)" },
-    { name: "Cliniciens_briefing", title: "Cliniciens (briefing)", type: "Any,RefList,Text", optional: true, description: "Colonne formule donnant le nom, le téléphone, le mail, le niveau (EA, L3, M1, M2) et la signature de la charte de déontologie (colonne booléenne obligatoire) de chaque clinicien : [[c.Prenom + \" \" + c.Nom.upper(), c.Telephone, c.Mail, c.Niveau, c.Charte_signee] for c in $Cliniciens_affectes]" },
+    { name: "Cliniciens_briefing", title: "Cliniciens (briefing)", type: "Any,RefList,Text", optional: true, description: "Colonne formule donnant le label, le téléphone, le mail, le niveau (EA, L3, M1, M2) et la signature de la charte de déontologie (colonne booléenne obligatoire) de chaque clinicien : [[c.Label, c.Telephone, c.Mail, c.Niveau, c.Charte_signee] for c in $Cliniciens_affectes]" },
     { name: "Commentaires", title: "Commentaires", type: "Text", optional: true, description: "Commentaires affichés sur la feuille d'émargement" },
     { name: "Etudiant", title: "RDV étudiant (CVEC)", type: "Bool", optional: true, description: "Si coché, affiche le logo « Financé par la CVEC »" },
     { name: "Partenariat_Fragile_X", title: "RDV partenariat Fragile X France", type: "Bool", optional: true, description: "Si coché, affiche le logo Fragile X France" },
@@ -165,9 +165,9 @@ function estVrai(valeur) {
     return ['true', 'vrai', 'oui', 'yes', 'signee', 'signée', '1', 'x'].includes(texteSimple(valeur).toLowerCase());
 }
 
-// Liste de cliniciens -> [{ nom, telephone, mail, niveau, charte }]. Formats acceptés pour chaque clinicien :
-// - liste [nom, téléphone, mail, niveau, charte signée] (colonne formule conseillée : les champs restent liés à la bonne personne) ;
-// - texte "Nom | Téléphone | Mail | Niveau | Charte signée" (une ligne par clinicien) ou nom seul ;
+// Liste de cliniciens -> [{ label, telephone, mail, niveau, charte }]. Formats acceptés pour chaque clinicien :
+// - liste [label, téléphone, mail, niveau, charte signée] (colonne formule conseillée : les champs restent liés à la bonne personne) ;
+// - texte "Label | Téléphone | Mail | Niveau | Charte signée" (une ligne par clinicien) ou label seul ;
 // - référence brute (RefList) : seul l'identifiant est connu.
 function getCliniciens(valeur) {
     if (valeur === null || valeur === undefined || valeur === '') {
@@ -179,15 +179,15 @@ function getCliniciens(valeur) {
             : typeof element === 'string' ? element.split('|')
             : null;
         if (champs) {
-            const [nom, telephone, mail, niveau, charte] = champs;
+            const [label, telephone, mail, niveau, charte] = champs;
             return {
-                nom: texteSimple(nom), telephone: texteSimple(telephone), mail: texteSimple(mail),
+                label: texteSimple(label), telephone: texteSimple(telephone), mail: texteSimple(mail),
                 niveau: texteSimple(niveau).toUpperCase(), charte: estVrai(charte),
             };
         }
         const reference = lireReference(element);
-        return reference ? { nom: reference.libelle || `Clinicien n°${reference.id}`, telephone: '', mail: '', niveau: '', charte: false } : null;
-    }).filter(clinicien => clinicien && clinicien.nom);
+        return reference ? { label: reference.libelle || `Clinicien n°${reference.id}`, telephone: '', mail: '', niveau: '', charte: false } : null;
+    }).filter(clinicien => clinicien && clinicien.label);
 }
 
 // Liste de choix (ChoiceList décodée, liste encodée ['L', ...] ou texte séparé par virgules)
@@ -243,7 +243,7 @@ function getRdvDuJour(cle) {
 
 // Nombre de cliniciens distincts mobilisés dans la journée (un clinicien peut tenir plusieurs RDV)
 function compterCliniciens(rdvs) {
-    return new Set(rdvs.flatMap(rdv => rdv.cliniciens.map(clinicien => clinicien.nom.toLocaleLowerCase('fr')))).size;
+    return new Set(rdvs.flatMap(rdv => rdv.cliniciens.map(clinicien => clinicien.label.toLocaleLowerCase('fr')))).size;
 }
 
 // Salles occupées par les RDV du jour, triées par nom
@@ -455,7 +455,7 @@ function renderFicheClinicien(clinicien) {
     return `
         <li>
             <span class="fiche-identite">
-                <span class="fiche-nom">${echapper(clinicien.nom)}</span>
+                <span class="fiche-nom">${echapper(clinicien.label)}</span>
                 ${clinicien.niveau ? `<span class="fiche-niveau">${echapper(clinicien.niveau)}</span>` : ''}
                 ${renderAlerteCharte(clinicien)}
             </span>
@@ -494,7 +494,7 @@ function renderLigneEmargement(rdv) {
         + rdv.cliniciens.map(clinicien => `
             <div class="a-cocher">
                 <span class="case"></span>
-                <span class="clinicien-nom">${echapper(clinicien.nom)}${renderAlerteCharte(clinicien)}</span>
+                <span class="clinicien-nom">${echapper(clinicien.label)}${renderAlerteCharte(clinicien)}</span>
             </div>`).join('')
         + '<div class="a-cocher"><span class="case"></span><span class="ligne-ecriture"></span></div>'.repeat(nbLignesVierges);
 

@@ -334,7 +334,7 @@ function pdfPreparerLigne(rdv, polices, colonnes) {
         ...(rdv.visio ? [{ texte: 'Visio', fond: PDF_COULEURS.texte, couleur: PDF_COULEURS.blanc }] : []),
         ...(rdv.propose ? [pdfPastillePropose()] : []),
     ], polices.bold, 6.5, interieur(1));
-    const patient = pdfLignes(`${rdv.nom} ${rdv.prenom}`.trim(), polices.bold, 8, interieur(1));
+    const patient = pdfLignes(rdv.label, polices.bold, 8, interieur(1));
     const hauteurRdv = 13 + 3 + badges.hauteur + 3 + (pdfLogosRdv(rdv).length > 0 ? PDF_HAUTEUR_LOGOS + 3 : 0) + patient.length * 10;
 
     const cliniciens = rdv.cliniciens.map(clinicien => pdfPreparerClinicien(clinicien, polices, interieur(2) - 13));
@@ -558,7 +558,7 @@ function pdfPreparerCarte(rdv, polices, largeur) {
     const largeurBadge = badge.positions[0].largeur;
     const propose = rdv.propose ? pdfDisposerPastilles([pdfPastillePropose()], polices.bold, 5.5, interieur) : null;
     const identifiant = pdfLigneTronquee(rdv.identifiant || '—', polices.extraBold, 9.5, interieur - largeurBadge - 4);
-    const patient = pdfLignes(`${rdv.nom} ${rdv.prenom}`.trim(), polices.bold, 7.5, interieur);
+    const patient = pdfLignes(rdv.label, polices.bold, 7.5, interieur);
     const contact = [
         ...(rdv.telephone ? pdfLignes(`Tél. ${rdv.telephone}`, polices.regular, 7, interieur).map(texte => ({ texte, taille: 7 })) : []),
         ...(rdv.mail ? pdfLignesMail(rdv.mail, polices.regular, interieur) : []),

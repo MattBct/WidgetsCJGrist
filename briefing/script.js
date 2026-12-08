@@ -2,8 +2,7 @@ const FUSEAU = 'Europe/Paris';
 
 const COLONNES = [
     { name: "id_rdv_clinique", title: "Identifiant du RDV", type: "Text", optional: false },
-    { name: "Nom_patient", title: "Nom du patient", type: "Text", optional: false },
-    { name: "Prenom_patient", title: "Prénom du patient", type: "Text", optional: false },
+    { name: "Label", title: "Label du patient", type: "Text", optional: false, description: "Libellé identifiant le patient (colonne texte ou formule, ex. $Nom.upper() + \" \" + $Prenom)" },
     { name: "Telephone_patient", title: "Téléphone du patient", type: "Text", optional: true },
     { name: "Mail_patient", title: "Mail du patient", type: "Text", optional: true },
     { name: "Motif_RDV", title: "Motif détaillé", type: "Text", optional: false, description: "Motif rédigé par le patient (affiché sur la feuille d'émargement)" },
@@ -222,8 +221,7 @@ function getRdvDuJour(cle) {
                 horaire: heure(debut),
                 salle: getSalle(dossier[creneau.lieu]),
                 identifiant: dossier.id_rdv_clinique || '',
-                nom: String(dossier.Nom_patient || '').toUpperCase(),
-                prenom: dossier.Prenom_patient || '',
+                label: String(dossier.Label || '').trim(),
                 telephone: dossier.Telephone_patient || '',
                 mail: dossier.Mail_patient || '',
                 motif: String(dossier.Motif_RDV || '').trim(),
@@ -370,7 +368,7 @@ function renderCarte(rdv) {
             </div>
             ${renderLogosPartenaires(rdv)}
             ${rdv.propose ? `<span class="badge badge-propose">${LIBELLE_PROPOSE}</span>` : ''}
-            <span class="carte-patient">${echapper(rdv.nom)} ${echapper(rdv.prenom)}</span>
+            <span class="carte-patient">${echapper(rdv.label)}</span>
             ${contact}
             ${renderSuiviRdv(rdv)}
             <div class="carte-motifs">${renderMotifsStandardises(rdv)}</div>
@@ -512,7 +510,7 @@ function renderLigneEmargement(rdv) {
                     ${rdv.propose ? `<span class="badge badge-propose">${LIBELLE_PROPOSE}</span>` : ''}
                 </span>
                 ${renderLogosPartenaires(rdv)}
-                <span class="carte-patient">${echapper(rdv.nom)} ${echapper(rdv.prenom)}</span>
+                <span class="carte-patient">${echapper(rdv.label)}</span>
             </td>
             <td class="em-cliniciens">${cliniciens}</td>
             <td class="em-patient">

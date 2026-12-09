@@ -281,10 +281,8 @@ function afficherBriefing() {
     document.getElementById('jour').value = jourSelectionne;
     afficherBandeDates();
     document.getElementById('titre-date').textContent = libelleJour(jourSelectionne);
-    document.title = `Briefing RDV du jour${modeMinimise ? ' (version minimisée)' : ''} - ${libelleJour(jourSelectionne)}`;
+    document.title = `Briefing RDV du jour - ${libelleJour(jourSelectionne)}`;
     document.getElementById('mode-minimise').setAttribute('aria-pressed', String(modeMinimise));
-    document.getElementById('bandeau-mention').hidden = !modeMinimise;
-    document.getElementById('mention-minimisee').hidden = !modeMinimise;
 
     const rdvs = getRdvDuJour(jourSelectionne);
     const salles = getSallesDuJour(rdvs);

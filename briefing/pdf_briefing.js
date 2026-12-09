@@ -902,21 +902,9 @@ function pdfDessinerBandeau(ctx, images) {
         page.drawLine({ start: { x: xTitre, y: pdfY(y + 13) }, end: { x: xTitre, y: pdfY(y + hauteur - 13) }, thickness: 1.2, color: pdfCouleur('#E6A6A6') });
         xTitre += 12;
     }
-    // Version minimisée : marque à droite du bandeau, le titre se réduit si besoin pour lui laisser la place
-    let largeurTitre = x + PDF_LARGEUR_UTILE - 14 - xTitre;
-    if (modeMinimise) {
-        const mention = pdfTexte(polices.bold, 'VERSION MINIMISÉE');
-        const largeurMention = polices.bold.widthOfTextAtSize(mention, 7) + 14;
-        const xMention = x + PDF_LARGEUR_UTILE - 14 - largeurMention;
-        pdfRectangleArrondi(page, xMention, y + (hauteur - 14) / 2 - 1, largeurMention, 14, 7, { bordure: '#F0C9C9', epaisseur: 0.8 });
-        pdfEcrire(page, mention, xMention + 7, y + (hauteur - 14) / 2 + 3, polices.bold, 7, PDF_COULEURS.blanc);
-        largeurTitre = xMention - 10 - xTitre;
-    }
-
-    const texteTitre = `Briefing RDV du jour - ${libelleJour(jourSelectionne)}`;
-    const tailleTitre = [14, 13, 12, 11].find(t => polices.bold.widthOfTextAtSize(pdfTexte(polices.bold, texteTitre), t) <= largeurTitre) || 11;
-    const titre = pdfLigneTronquee(texteTitre, polices.bold, tailleTitre, largeurTitre);
-    pdfEcrire(page, titre, xTitre, y + (hauteur - tailleTitre) / 2, polices.bold, tailleTitre, PDF_COULEURS.blanc);
+    // Le PDF ne porte aucune marque de version : il est identique, à son contenu près, dans les deux modes
+    const titre = pdfLigneTronquee(`Briefing RDV du jour - ${libelleJour(jourSelectionne)}`, polices.bold, 14, x + PDF_LARGEUR_UTILE - 14 - xTitre);
+    pdfEcrire(page, titre, xTitre, y + (hauteur - 14) / 2, polices.bold, 14, PDF_COULEURS.blanc);
     return y + hauteur + 8;
 }
 
@@ -998,10 +986,6 @@ function pdfDessinerPiedsDePage(doc, polices) {
     const genere = new Date().toLocaleString('fr-FR', { timeZone: FUSEAU, dateStyle: 'short', timeStyle: 'short' });
     pages.forEach((page, i) => {
         const y = PDF_PAGE.hauteur - PDF_PAGE.margeBas + 16;
-        if (modeMinimise) {
-            pdfEcrire(page, 'Version minimisée — coordonnées non transmises, information sur les chartes de déontologie non disponible.',
-                PDF_PAGE.marge, y - 9, polices.bold, 6, PDF_COULEURS.doux);
-        }
         pdfEcrire(page, 'Document contenant des données personnelles — usage interne à la Clinique juridique, ne pas diffuser et détruire après usage.',
             PDF_PAGE.marge, y, polices.italique, 6, PDF_COULEURS.doux);
         pdfEcrire(page, `Briefing RDV du ${libelleJour(jourSelectionne).toLowerCase()} · généré le ${genere}`, PDF_PAGE.marge, y + 9, polices.regular, 6, PDF_COULEURS.doux);
@@ -1030,7 +1014,7 @@ async function genererPdfBriefing() {
     }
 
     const doc = await PDFDocument.create();
-    doc.setTitle(`Briefing RDV du jour${modeMinimise ? ' (version minimisée)' : ''} - ${libelleJour(jourSelectionne)}`);
+    doc.setTitle(`Briefing RDV du jour - ${libelleJour(jourSelectionne)}`);
     doc.setAuthor('Clinique juridique');
     doc.setCreator('Widget Grist Briefing RDV');
     doc.setLanguage('fr-FR');

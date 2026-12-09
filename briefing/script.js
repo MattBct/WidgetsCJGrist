@@ -48,6 +48,10 @@ const SANS_SALLE = { cle: "__sans_salle", libelle: "Sans salle", ordre: 1 };
 let dossiers = [];
 let jourSelectionne = cleJour(new Date());
 let rowIdSelectionne = null;
+// Version minimisée (destinée à l'EDARA) : briefing réduit aux horaires, aux salles, aux identifiants
+// de RDV et aux noms des patients et des cliniciens. Coordonnées, motifs, commentaires, partenariats,
+// suivi inter-RDV et information sur les chartes de déontologie sont masqués, à l'écran comme dans le PDF.
+let modeMinimise = false;
 
 grist.ready({
     requiredAccess: 'read table',
@@ -277,7 +281,10 @@ function afficherBriefing() {
     document.getElementById('jour').value = jourSelectionne;
     afficherBandeDates();
     document.getElementById('titre-date').textContent = libelleJour(jourSelectionne);
-    document.title = `Briefing RDV du jour - ${libelleJour(jourSelectionne)}`;
+    document.title = `Briefing RDV du jour${modeMinimise ? ' (version minimisée)' : ''} - ${libelleJour(jourSelectionne)}`;
+    document.getElementById('mode-minimise').setAttribute('aria-pressed', String(modeMinimise));
+    document.getElementById('bandeau-mention').hidden = !modeMinimise;
+    document.getElementById('mention-minimisee').hidden = !modeMinimise;
 
     const rdvs = getRdvDuJour(jourSelectionne);
     const salles = getSallesDuJour(rdvs);
@@ -354,7 +361,7 @@ function renderTableau(rdvs, salles, horaires) {
 }
 
 function renderCarte(rdv) {
-    const contact = [
+    const contact = modeMinimise ? '' : [
         rdv.telephone ? `☎&nbsp;${echapper(rdv.telephone)}` : '',
         rdv.mail ? `✉&nbsp;${echapper(rdv.mail)}` : '',
     ].filter(Boolean).map(ligne => `<span class="carte-contact">${ligne}</span>`).join('');
@@ -372,8 +379,8 @@ function renderCarte(rdv) {
             ${rdv.propose ? `<span class="badge badge-propose">${LIBELLE_PROPOSE}</span>` : ''}
             <span class="carte-patient">${echapper(rdv.nom)} ${echapper(rdv.prenom)}</span>
             ${contact}
-            ${renderSuiviRdv(rdv)}
-            <div class="carte-motifs">${renderMotifsStandardises(rdv)}</div>
+            ${modeMinimise ? '' : renderSuiviRdv(rdv)}
+            ${modeMinimise ? '' : `<div class="carte-motifs">${renderMotifsStandardises(rdv)}</div>`}
         </div>
     `;
 }
@@ -387,6 +394,9 @@ function renderSuiviRdv(rdv) {
 
 // Logos des RDV financés par la CVEC (étudiants) ou en partenariat avec Fragile X France
 function renderLogosPartenaires(rdv) {
+    if (modeMinimise) {
+        return '';
+    }
     const logos = [
         rdv.cvec ? '<img class="logo-partenaire logo-cvec" src="logo_CVEC_blanc.png" alt="Financé par la CVEC" title="RDV étudiant — financé par la CVEC">' : '',
         rdv.fragileX ? '<img class="logo-partenaire" src="logo_FragileX.png" alt="Fragile X France" title="RDV en partenariat avec Fragile X France">' : '',
@@ -406,7 +416,7 @@ function renderMotifsStandardises(rdv) {
 // tableau d'émargement : celui-ci garde des cellules courtes et les mails tiennent sur une ligne.
 function renderAnnuaire(rdvs) {
     const avecCliniciens = rdvs.filter(rdv => rdv.cliniciens.length > 0);
-    if (avecCliniciens.length === 0) {
+    if (modeMinimise || avecCliniciens.length === 0) {
         return '';
     }
 
@@ -439,7 +449,7 @@ function renderAnnuaire(rdvs) {
 
 // Alerte « charte de déontologie non signée », affichée à côté du nom du clinicien
 function renderAlerteCharte(clinicien) {
-    return clinicien.charte ? '' : `<span class="alerte-charte" title="${TITRE_CHARTE}">⚠ ${LIBELLE_CHARTE}</span>`;
+    return modeMinimise || clinicien.charte ? '' : `<span class="alerte-charte" title="${TITRE_CHARTE}">⚠ ${LIBELLE_CHARTE}</span>`;
 }
 
 // Le mail est un bouton : un clic le copie (voir copierTexte), et il s'imprime comme du texte simple
@@ -480,7 +490,7 @@ function renderEmargement(rdvs, salles) {
                     <th>RDV</th>
                     <th>Cliniciens présents</th>
                     <th>Patient</th>
-                    <th>Motifs, commentaires / notes</th>
+                    ${modeMinimise ? '<th>Notes</th>' : '<th>Motifs, commentaires / notes</th>'}
                 </tr>
             </thead>
             <tbody>${rdvsTries.map(renderLigneEmargement).join('')}</tbody>
@@ -521,14 +531,16 @@ function renderLigneEmargement(rdv) {
                 <div class="em-heure-arrivee">à <span class="ligne-ecriture courte"></span></div>
             </td>
             <td class="em-notes">
+                ${modeMinimise ? '' : `
                 <div class="em-motifs">${renderMotifsStandardises(rdv)}</div>
                 <div class="em-bloc">
                     <span class="em-bloc-titre">Motif détaillé</span>
                     <span class="carte-motif${rdv.motif ? '' : ' vide'}">${rdv.motif ? echapper(rdv.motif) : 'Non renseigné'}</span>
                 </div>
-                ${rdv.commentaires ? `<div class="em-bloc"><span class="em-bloc-titre">Commentaire</span><span class="em-commentaire">${echapper(rdv.commentaires)}</span></div>` : ''}
+                ${rdv.commentaires ? `<div class="em-bloc"><span class="em-bloc-titre">Commentaire</span><span class="em-commentaire">${echapper(rdv.commentaires)}</span></div>` : ''}`}
                 <span class="ligne-ecriture"></span>
                 <span class="ligne-ecriture"></span>
+                ${modeMinimise ? '<span class="ligne-ecriture"></span><span class="ligne-ecriture"></span>' : ''}
             </td>
         </tr>
     `;
@@ -598,6 +610,10 @@ document.getElementById('jour').addEventListener('change', e => changerJour(e.ta
 document.getElementById('jour-precedent').addEventListener('click', () => changerJour(decalerJour(jourSelectionne, -1)));
 document.getElementById('jour-suivant').addEventListener('click', () => changerJour(decalerJour(jourSelectionne, 1)));
 document.getElementById('aujourdhui').addEventListener('click', () => changerJour(cleJour(new Date())));
+document.getElementById('mode-minimise').addEventListener('click', () => {
+    modeMinimise = !modeMinimise;
+    afficherBriefing();
+});
 
 // Bande des dates : clic sur une date, flèches et molette pour défiler horizontalement
 const bandeDates = document.getElementById('dates-rdv');

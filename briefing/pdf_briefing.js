@@ -303,7 +303,7 @@ function pdfColonnes() {
 
 // Pastille jaune « Charte non signée », mesurée pour être dessinée sous (ou à côté) du nom
 function pdfPreparerAlerteCharte(clinicien, police, taille, largeur) {
-    if (clinicien.charte) {
+    if (modeMinimise || clinicien.charte) {
         return null;
     }
     const texte = pdfLigneTronquee(LIBELLE_CHARTE, police, taille, largeur - 8);
@@ -345,14 +345,15 @@ function pdfPreparerLigne(rdv, polices, colonnes) {
 
     const hauteurPatient = 2 * PDF_LIGNE_CLINICIEN + 16;
 
-    // Motifs standardisés, motif détaillé et commentaire regroupés dans la même colonne
-    const motifs = pdfDisposerPastilles(pdfPastillesMotifs(rdv), polices.bold, 6.5, interieur(4));
-    const blocs = [
+    // Motifs standardisés, motif détaillé et commentaire regroupés dans la même colonne ;
+    // en version minimisée, cette colonne ne porte que la zone de notes manuscrites.
+    const motifs = pdfDisposerPastilles(modeMinimise ? [] : pdfPastillesMotifs(rdv), polices.bold, 6.5, interieur(4));
+    const blocs = modeMinimise ? [] : [
         { titre: 'Motif détaillé', lignes: rdv.motif ? pdfLignes(rdv.motif, polices.italique, 7.5, interieur(4) - 6) : ['Non renseigné'] },
         ...(rdv.commentaires ? [{ titre: 'Commentaire', lignes: pdfLignes(rdv.commentaires, polices.italique, 7.5, interieur(4) - 6) }] : []),
     ].map(bloc => ({ ...bloc, hauteur: 3 + 8 + bloc.lignes.length * 9.5 + 3 }));
     const hauteurBlocs = blocs.reduce((total, bloc) => total + bloc.hauteur + 3, 0);
-    const hauteurNotes = (motifs.hauteur || 9) + 4 + hauteurBlocs + 9 + PDF_HAUTEUR_NOTES_MIN;
+    const hauteurNotes = modeMinimise ? 9 + PDF_HAUTEUR_NOTES_MIN : (motifs.hauteur || 9) + 4 + hauteurBlocs + 9 + PDF_HAUTEUR_NOTES_MIN;
 
     const hauteur = 2 * PDF_PADDING + Math.max(hauteurHoraire, hauteurRdv, hauteurCliniciens, hauteurPatient, hauteurNotes);
     return { salle, badges, patient, motifs, cliniciens, nbLignesVierges, blocs, hauteurBlocs, hauteur };
@@ -456,7 +457,7 @@ function pdfDessinerLigne(ctx, rdv, prep, yHaut, index) {
     if (prep.motifs.positions.length > 0) {
         pdfDessinerPastilles(page, prep.motifs, x, y, polices.bold, 6.5);
         y += prep.motifs.hauteur + 4;
-    } else {
+    } else if (!modeMinimise) {
         pdfEcrire(page, 'Motif non qualifié', x, y, polices.italique, 7, PDF_COULEURS.doux);
         y += 13;
     }
@@ -528,6 +529,9 @@ const PDF_HAUTEUR_LOGOS = 13;
 
 // CVEC (lettres blanches) sur étiquette noire ; Fragile X directement sur la carte
 function pdfLogosRdv(rdv) {
+    if (modeMinimise) {
+        return [];
+    }
     return [
         rdv.cvec && pdfImagesPartenaires.cvec && { image: pdfImagesPartenaires.cvec, fond: PDF_COULEURS.texte },
         rdv.fragileX && pdfImagesPartenaires.fragileX && { image: pdfImagesPartenaires.fragileX, fond: null },
@@ -559,13 +563,14 @@ function pdfPreparerCarte(rdv, polices, largeur) {
     const propose = rdv.propose ? pdfDisposerPastilles([pdfPastillePropose()], polices.bold, 5.5, interieur) : null;
     const identifiant = pdfLigneTronquee(rdv.identifiant || '—', polices.extraBold, 9.5, interieur - largeurBadge - 4);
     const patient = pdfLignes(`${rdv.nom} ${rdv.prenom}`.trim(), polices.bold, 7.5, interieur);
-    const contact = [
+    const contact = modeMinimise ? [] : [
         ...(rdv.telephone ? pdfLignes(`Tél. ${rdv.telephone}`, polices.regular, 7, interieur).map(texte => ({ texte, taille: 7 })) : []),
         ...(rdv.mail ? pdfLignesMail(rdv.mail, polices.regular, interieur) : []),
     ];
-    const suivi = pdfPreparerSuivi(rdv, polices, interieur, 6);
-    const motifs = pdfDisposerPastilles(pdfPastillesMotifs(rdv), polices.bold, 6, interieur);
-    const hauteur = 4 + (rdv.visio ? 12 : 0) + 12 + (pdfLogosRdv(rdv).length > 0 ? PDF_HAUTEUR_LOGOS + 3 : 0) + (propose ? propose.hauteur + 3 : 0) + patient.length * 9.5 + contact.length * 9 + 1 + suivi.hauteur + 4 + (motifs.hauteur || 9) + 4;
+    const suivi = modeMinimise ? null : pdfPreparerSuivi(rdv, polices, interieur, 6);
+    const motifs = modeMinimise ? null : pdfDisposerPastilles(pdfPastillesMotifs(rdv), polices.bold, 6, interieur);
+    const basDeCarte = modeMinimise ? 0 : 1 + suivi.hauteur + 4 + (motifs.hauteur || 9) + 4;
+    const hauteur = 4 + (rdv.visio ? 12 : 0) + 12 + (pdfLogosRdv(rdv).length > 0 ? PDF_HAUTEUR_LOGOS + 3 : 0) + (propose ? propose.hauteur + 3 : 0) + patient.length * 9.5 + contact.length * 9 + basDeCarte + 4;
     return { rdv, badge, largeurBadge, propose, identifiant, patient, contact, suivi, motifs, hauteur };
 }
 
@@ -611,6 +616,9 @@ function pdfDessinerCarte(page, polices, carte, x, yHaut, largeur) {
         pdfEcrire(page, ligne.texte, xTexte, y, polices.regular, ligne.taille, teinte.contact);
         y += 9;
     });
+    if (modeMinimise) {
+        return;
+    }
     y = pdfDessinerSuivi(page, polices, carte.suivi, xTexte, y + 1, teinte.suivi);
     y += 1.5;
     page.drawLine({ start: { x: xTexte, y: pdfY(y) }, end: { x: x + largeur - 4, y: pdfY(y) }, thickness: 0.5, color: pdfCouleur(teinte.separateur), dashArray: PDF_POINTILLES });
@@ -799,7 +807,7 @@ function pdfDessinerBlocAnnuaire(ctx, prep, x, yHaut, largeur, hauteur) {
 // Grille de blocs (2 colonnes), paginée par rangée ; retourne la position sous l'annuaire
 function pdfDessinerAnnuaire(ctx, rdvs, yHaut) {
     const avecCliniciens = rdvs.filter(rdv => rdv.cliniciens.length > 0);
-    if (avecCliniciens.length === 0) {
+    if (modeMinimise || avecCliniciens.length === 0) {
         return yHaut;
     }
     const nbColonnes = Math.min(PDF_ANNUAIRE_COLONNES, avecCliniciens.length);
@@ -834,7 +842,8 @@ function pdfDessinerEnteteEmargement(ctx, yHaut) {
     const { page, polices, colonnes } = ctx;
     colonnes.forEach((c, i) => {
         page.drawRectangle({ x: c.x, y: pdfY(yHaut + PDF_HAUTEUR_ENTETE_TABLEAU), width: c.largeur, height: PDF_HAUTEUR_ENTETE_TABLEAU, color: pdfCouleur(PDF_COULEURS.cliniqueFonce) });
-        pdfEcrire(page, pdfLigneTronquee(PDF_TITRES_COLONNES[i], polices.bold, 7.5, c.largeur - 2 * PDF_PADDING), c.x + PDF_PADDING, yHaut + 5.5, polices.bold, 7.5, PDF_COULEURS.blanc);
+        const titre = modeMinimise && i === PDF_TITRES_COLONNES.length - 1 ? 'Notes' : PDF_TITRES_COLONNES[i];
+        pdfEcrire(page, pdfLigneTronquee(titre, polices.bold, 7.5, c.largeur - 2 * PDF_PADDING), c.x + PDF_PADDING, yHaut + 5.5, polices.bold, 7.5, PDF_COULEURS.blanc);
     });
     return yHaut + PDF_HAUTEUR_ENTETE_TABLEAU;
 }
@@ -893,8 +902,21 @@ function pdfDessinerBandeau(ctx, images) {
         page.drawLine({ start: { x: xTitre, y: pdfY(y + 13) }, end: { x: xTitre, y: pdfY(y + hauteur - 13) }, thickness: 1.2, color: pdfCouleur('#E6A6A6') });
         xTitre += 12;
     }
-    const titre = pdfLigneTronquee(`Briefing RDV du jour - ${libelleJour(jourSelectionne)}`, polices.bold, 14, x + PDF_LARGEUR_UTILE - 14 - xTitre);
-    pdfEcrire(page, titre, xTitre, y + (hauteur - 14) / 2, polices.bold, 14, PDF_COULEURS.blanc);
+    // Version minimisée : marque à droite du bandeau, le titre se réduit si besoin pour lui laisser la place
+    let largeurTitre = x + PDF_LARGEUR_UTILE - 14 - xTitre;
+    if (modeMinimise) {
+        const mention = pdfTexte(polices.bold, 'VERSION MINIMISÉE');
+        const largeurMention = polices.bold.widthOfTextAtSize(mention, 7) + 14;
+        const xMention = x + PDF_LARGEUR_UTILE - 14 - largeurMention;
+        pdfRectangleArrondi(page, xMention, y + (hauteur - 14) / 2 - 1, largeurMention, 14, 7, { bordure: '#F0C9C9', epaisseur: 0.8 });
+        pdfEcrire(page, mention, xMention + 7, y + (hauteur - 14) / 2 + 3, polices.bold, 7, PDF_COULEURS.blanc);
+        largeurTitre = xMention - 10 - xTitre;
+    }
+
+    const texteTitre = `Briefing RDV du jour - ${libelleJour(jourSelectionne)}`;
+    const tailleTitre = [14, 13, 12, 11].find(t => polices.bold.widthOfTextAtSize(pdfTexte(polices.bold, texteTitre), t) <= largeurTitre) || 11;
+    const titre = pdfLigneTronquee(texteTitre, polices.bold, tailleTitre, largeurTitre);
+    pdfEcrire(page, titre, xTitre, y + (hauteur - tailleTitre) / 2, polices.bold, tailleTitre, PDF_COULEURS.blanc);
     return y + hauteur + 8;
 }
 
@@ -976,6 +998,10 @@ function pdfDessinerPiedsDePage(doc, polices) {
     const genere = new Date().toLocaleString('fr-FR', { timeZone: FUSEAU, dateStyle: 'short', timeStyle: 'short' });
     pages.forEach((page, i) => {
         const y = PDF_PAGE.hauteur - PDF_PAGE.margeBas + 16;
+        if (modeMinimise) {
+            pdfEcrire(page, 'Version minimisée — coordonnées non transmises, information sur les chartes de déontologie non disponible.',
+                PDF_PAGE.marge, y - 9, polices.bold, 6, PDF_COULEURS.doux);
+        }
         pdfEcrire(page, 'Document contenant des données personnelles — usage interne à la Clinique juridique, ne pas diffuser et détruire après usage.',
             PDF_PAGE.marge, y, polices.italique, 6, PDF_COULEURS.doux);
         pdfEcrire(page, `Briefing RDV du ${libelleJour(jourSelectionne).toLowerCase()} · généré le ${genere}`, PDF_PAGE.marge, y + 9, polices.regular, 6, PDF_COULEURS.doux);
@@ -1004,7 +1030,7 @@ async function genererPdfBriefing() {
     }
 
     const doc = await PDFDocument.create();
-    doc.setTitle(`Briefing RDV du jour - ${libelleJour(jourSelectionne)}`);
+    doc.setTitle(`Briefing RDV du jour${modeMinimise ? ' (version minimisée)' : ''} - ${libelleJour(jourSelectionne)}`);
     doc.setAuthor('Clinique juridique');
     doc.setCreator('Widget Grist Briefing RDV');
     doc.setLanguage('fr-FR');
@@ -1042,5 +1068,5 @@ async function genererPdfBriefing() {
     ctx.form.updateFieldAppearances(polices.regular);
 
     const octets = await doc.save();
-    saveAs(new Blob([octets], { type: 'application/pdf' }), `Briefing_RDV_${jourSelectionne}.pdf`);
+    saveAs(new Blob([octets], { type: 'application/pdf' }), `Briefing_RDV${modeMinimise ? '_minimise' : ''}_${jourSelectionne}.pdf`);
 }

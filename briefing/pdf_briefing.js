@@ -1052,5 +1052,5 @@ async function genererPdfBriefing() {
     ctx.form.updateFieldAppearances(polices.regular);
 
     const octets = await doc.save();
-    saveAs(new Blob([octets], { type: 'application/pdf' }), `Briefing_RDV${modeMinimise ? '_minimise' : ''}_${jourSelectionne}.pdf`);
+    saveAs(new Blob([octets], { type: 'application/pdf' }), `Briefing_RDV${modeMinimise ? '_min' : ''}_${jourSelectionne}.pdf`);
 }

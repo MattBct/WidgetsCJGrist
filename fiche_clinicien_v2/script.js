@@ -502,17 +502,24 @@ function rendrePermanences(d) {
         </table>`;
 }
 
+// Export sans heures virtuelles : les heures des actions en cours sont masquées (cellule et sous-total du projet)
+function heuresMasquees(action) {
+    return sansVirtuelles && classeStatut(action.statut) === 'en-cours';
+}
+
 function rendreProjets(d) {
     if (!d.projets.length) {
         return '<p class="vide">Aucun projet.</p>';
     }
     return `
         <div class="projets">
-            ${d.projets.map(projet => `
+            ${d.projets.map(projet => {
+                const comptees = projet.actions.filter(a => !heuresMasquees(a));
+                return `
             <div>
                 <div class="projet-entete">
                     <span>${echapper(projet.nom)}</span>
-                    ${d.avecHeures ? `<span class="heures">${formatHeures(somme(projet.actions))}</span>` : ''}
+                    ${d.avecHeures && comptees.length ? `<span class="heures">${formatHeures(somme(comptees))}</span>` : ''}
                 </div>
                 <table class="liste">
                     <tbody>
@@ -520,11 +527,12 @@ function rendreProjets(d) {
                         <tr>
                             <td>${echapper(texte(a.action)) || '<span class="detail">Action sans intitulé</span>'}</td>
                             <td>${pastilleStatut(a.statut)}</td>
-                            ${celluleHeures(d, a.heures)}
+                            ${heuresMasquees(a) && d.avecHeures ? '<td class="num"><span class="detail">—</span></td>' : celluleHeures(d, a.heures)}
                         </tr>`).join('')}
                     </tbody>
                 </table>
-            </div>`).join('')}
+            </div>`;
+            }).join('')}
         </div>`;
 }
 

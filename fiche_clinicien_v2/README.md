@@ -115,6 +115,7 @@ Les régulations non validées sont affichées « en attente » et ne comptent p
 | Diplôme | existante | non |
 | Option clinique | existante | non — si elle est associée et décochée, la fiche n'affiche aucune heure (ni régulations) |
 | Heures totales | existante | oui |
+| Heures virtuelles | à associer | oui — affichées dans l'encart « Heures réalisées », masquables à l'export par le bouton « Sans heures virtuelles » |
 | Heures RDV / projets / permanences / régulations (net) | existantes | non — à défaut, somme des listes JSON (régulations : validées uniquement) |
 | Nb appréciations très satisfaisantes / satisfaisantes / peu satisfaisantes | existantes | non — à défaut, comptées dans `Fiche_RDV` |
 | RDV (JSON), Permanences (JSON), Actions de projets (JSON) | `Fiche_RDV`, `Fiche_permanences`, `Fiche_projets` | oui |

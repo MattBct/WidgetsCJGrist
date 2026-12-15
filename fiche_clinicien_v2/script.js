@@ -19,6 +19,7 @@ const COLONNES = [
     { name: "diplome", title: "Diplôme", type: "Choice,Text", optional: true, description: "Parcours (Master uniquement)" },
     { name: "option", title: "Option clinique", type: "Bool", optional: true },
     { name: "heures_totales", title: "Heures totales", type: "Numeric,Int", optional: false },
+    { name: "heures_virtuelles", title: "Heures virtuelles", type: "Numeric,Int", optional: false, description: "Affichées dans l'encart « Heures réalisées » ; masquables à l'export (bouton « Sans heures virtuelles »)" },
     { name: "heures_rdv", title: "Heures de RDV", type: "Numeric,Int", optional: true, description: "À défaut : somme des heures de la liste des RDV" },
     { name: "heures_projets", title: "Heures de projets", type: "Numeric,Int", optional: true, description: "À défaut : somme des heures des actions de projets" },
     { name: "heures_permanences", title: "Heures de permanences", type: "Numeric,Int", optional: true, description: "À défaut : somme des heures des permanences" },
@@ -56,6 +57,7 @@ let courant = null;      // clinicien sélectionné dans la table (colonnes du w
 let colonnesOk = true;
 let cliniciens = [];     // cliniciens de la vue : choix dans le widget et « Imprimer tout »
 let idAffiche = null;    // clinicien affiché : celui de la table, ou choisi dans le widget
+let sansVirtuelles = false; // heures virtuelles masquées (aperçu et impressions)
 
 brancherInterface();
 source.demarrer({
@@ -110,7 +112,7 @@ function creerSourceDemo() {
     const records = [
         {
             id: 1, prenom: 'Camille', nom: 'Durand', niveau: 'M2', diplome: 'Droit des affaires', option: true,
-            heures_totales: 47.75, heures_rdv: 22.5, heures_projets: 14.25, heures_permanences: 12, heures_regulations: -1,
+            heures_totales: 47.75, heures_virtuelles: 6.5, heures_rdv: 22.5, heures_projets: 14.25, heures_permanences: 12, heures_regulations: -1,
             rdv_json: JSON.stringify(rdvCamille),
             permanences_json: JSON.stringify([
                 { date: '2026-09-23', heures: 3, commentaire: 'Permanence Maison de justice et du droit' },
@@ -132,14 +134,14 @@ function creerSourceDemo() {
         },
         {
             id: 2, prenom: 'Lucas', nom: 'Martin', niveau: 'L3', diplome: '', option: false,
-            heures_totales: 7.5,
+            heures_totales: 7.5, heures_virtuelles: 0,
             rdv_json: JSON.stringify(rdvCamille.slice(0, 3)),
             permanences_json: JSON.stringify([{ date: '2026-10-14', heures: 3, commentaire: null }]),
             projets_json: '[]',
         },
         {
             id: 3, prenom: 'Inès', nom: 'Benali', niveau: 'M1', diplome: 'Droit public', option: false,
-            heures_totales: 0,
+            heures_totales: 0, heures_virtuelles: 0,
             rdv_json: '[]', permanences_json: '[]', projets_json: '',
         },
     ];
@@ -348,6 +350,7 @@ function donnees(record) {
         avecHeures: record.option !== false,
         heures: {
             totales: nombre(record.heures_totales),
+            virtuelles: nombre(record.heures_virtuelles),
             rdv: valeurOu(record.heures_rdv, somme(rdv)),
             projets: valeurOu(record.heures_projets, somme(actions)),
             permanences: valeurOu(record.heures_permanences, somme(permanences)),
@@ -406,6 +409,7 @@ function rendreChiffres(d) {
             <div class="legende">
                 ${parts.map(p => `<span><i class="pastille" style="background:${p.couleur}"></i>${p.libelle} <strong>${formatHeures(h[p.cle], { signe: p.cle === 'regulations' })}</strong></span>`).join('')}
             </div>
+            ${sansVirtuelles ? '' : `<span class="tuile-detail virtuelles">Heures virtuelles : <strong>${formatHeures(h.virtuelles)}</strong></span>`}
         </div>`;
 
     const nbRdv = d.rdv.length;
@@ -809,6 +813,12 @@ function brancherInterface() {
         window.print();
     });
     $('imprimer-tout').addEventListener('click', imprimerTout);
+
+    $('sans-virtuelles').addEventListener('click', () => {
+        sansVirtuelles = !sansVirtuelles;
+        $('sans-virtuelles').setAttribute('aria-pressed', String(sansVirtuelles));
+        afficher();
+    });
 
     $('clinicien').addEventListener('change', e => choisirClinicien(Number(e.target.value)));
     $('precedent').addEventListener('click', () => decalerClinicien(-1));

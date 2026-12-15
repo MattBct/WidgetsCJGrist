@@ -151,6 +151,13 @@ html, body {
     background: var(--critique-fond);
 }
 
+/* Bascule (ex. « Sans heures virtuelles ») : enfoncée quand l'information est masquée, comme dans le briefing */
+.btn.bascule[aria-pressed="true"] {
+    color: #7a5b00;
+    background: #fff3cd;
+    border-color: #e0b000;
+}
+
 .bandeau-message {
     margin: 12px 15px 0;
     padding: 8px 12px;
@@ -341,6 +348,18 @@ html, body {
 
 .tuile-detail strong {
     color: var(--texte);
+}
+
+/* Heures virtuelles : en bas de l'encart, séparées du reste par un filet */
+.tuile-detail.virtuelles {
+    margin-top: auto;
+    padding-top: 0.5em;
+    border-top: 1px dashed var(--bordure);
+}
+
+/* Écart minimal au-dessus du filet, même quand l'encart n'a pas de place libre en bas */
+.legende:has(+ .tuile-detail.virtuelles) {
+    margin-bottom: 0.6em;
 }
 
 .progression {

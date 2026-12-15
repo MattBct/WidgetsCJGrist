@@ -352,7 +352,8 @@ function donnees(record) {
             totales: nombre(record.heures_totales),
             virtuelles: nombre(record.heures_virtuelles),
             rdv: valeurOu(record.heures_rdv, somme(rdv)),
-            projets: valeurOu(record.heures_projets, somme(actions)),
+            // Sans heures virtuelles, les heures des actions en cours sont aussi retirées des totaux de projets
+            projets: Math.max(0, valeurOu(record.heures_projets, somme(actions)) - somme(actions.filter(heuresMasquees))),
             permanences: valeurOu(record.heures_permanences, somme(permanences)),
             regulations: valeurOu(record.heures_regulations, somme(validees)),
         },
@@ -502,7 +503,7 @@ function rendrePermanences(d) {
         </table>`;
 }
 
-// Export sans heures virtuelles : les heures des actions en cours sont masquées (cellule et sous-total du projet)
+// Export sans heures virtuelles : les heures des actions en cours sont masquées (cellule, sous-total et totaux de projets)
 function heuresMasquees(action) {
     return sansVirtuelles && classeStatut(action.statut) === 'en-cours';
 }

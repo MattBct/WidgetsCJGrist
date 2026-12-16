@@ -260,20 +260,11 @@ button, input {
     overflow-wrap: anywhere;
 }
 
-/* À pourvoir : appel à l'inscription, mis en avant (bleu vif, bordure épaisse, halo pulsé) */
+/* À pourvoir : appel à l'inscription, mis en avant (bleu vif, bordure épaisse) */
 .creneau.etat-libre {
     border: 2px dashed var(--a-pourvoir);
     border-left: 5px solid var(--a-pourvoir);
     background: var(--a-pourvoir-pale);
-}
-
-.creneau.etat-libre:not(.passe) {
-    animation: appel 2.4s ease-in-out infinite;
-}
-
-@keyframes appel {
-    0%, 100% { box-shadow: 0 0 0 0 var(--a-pourvoir-halo); }
-    50% { box-shadow: 0 0 0 5px rgba(46, 86, 199, 0); }
 }
 
 .creneau.etat-libre .creneau-horaire {
@@ -331,7 +322,6 @@ button, input {
 .creneau.etat-libre:hover {
     background: var(--a-pourvoir-survol);
     box-shadow: 0 0 0 2px var(--a-pourvoir-halo);
-    animation: none;
 }
 
 /* Créneau à pourvoir déjà passé : plus d'appel, simple trace grise */
@@ -365,12 +355,6 @@ button, input {
     font-size: 10px;
     font-weight: 700;
     vertical-align: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .creneau.etat-libre:not(.passe) {
-        animation: none;
-    }
 }
 
 .creneau.passe {

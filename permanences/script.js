@@ -89,7 +89,7 @@ function creerSourceDemo() {
         const decalage = new Date(d.toLocaleString('en-US', { timeZone: FUSEAU })) - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }));
         return new Date(d.getTime() - decalage);
     };
-    const noms = ['Camille MARTIN', 'Thomas NGUYEN', 'Léa BERNARD', 'Hugo PETIT', 'Inès ROUSSEAU'];
+    const noms = ['MARTIN', 'NGUYEN', 'BERNARD', 'PETIT', 'ROUSSEAU'];
     const records = [];
     let id = 1;
     for (let semaine = -1; semaine <= 2; semaine++) {
@@ -316,10 +316,15 @@ function afficher() {
             </div>
         </div>` + affiches.map(cle => {
         const positions = voies(parJour.get(cle));
+        // Pastille sur le jour s'il reste des créneaux à pourvoir à venir
+        const nbLibres = parJour.get(cle).filter(c => estAPourvoir(c) && !estPasse(c)).length;
+        const pastille = nbLibres
+            ? `<span class="jour-pastille" title="${nbLibres} créneau${nbLibres > 1 ? 'x' : ''} à pourvoir">${nbLibres}</span>`
+            : '';
         return `
         <section class="jour${cle === aujourdhui ? ' aujourdhui' : ''}${cle < aujourdhui ? ' jour-passe' : ''}">
             <h2 class="jour-titre">
-                <span class="jour-nom">${echapper(formatJour(cle, { weekday: 'long' }))}</span>
+                <span class="jour-nom">${pastille}${echapper(majuscule(formatJour(cle, { weekday: 'long' })))}</span>
                 <span class="jour-date">${echapper(formatJour(cle, { day: 'numeric', month: 'short' }))}</span>
             </h2>
             <div class="jour-corps">
@@ -352,21 +357,34 @@ function carteCreneau(creneau, position) {
     return `
         <article class="${classes}" style="${style}" data-id="${creneau.id}"${titre ? ` title="${echapper(titre)}"` : ''} tabindex="0" role="button" aria-label="${echapper(`${libelleHoraire(creneau)} : ${libelleNom}`)}">
             <div class="creneau-horaire">${echapper(libelleHoraire(creneau))}</div>
-            <div class="creneau-nom">${echapper(libelleNom)}</div>
+            <div class="creneau-nom">${e === 'libre' ? '<span class="icone-libre" aria-hidden="true">+</span>' : ''}${echapper(libelleNom)}</div>
             ${e === 'libre' ? '<span class="creneau-indication" aria-hidden="true">Cliquez ici</span>' : ''}
         </article>`;
 }
 
-function prochainsLibres() {
+// Créneaux à pourvoir de la semaine affichée, encore à venir
+function libresDeLaSemaine() {
     const maintenant = new Date();
-    return creneaux.filter(c => estAPourvoir(c) && (c.fin || c.debut) >= maintenant);
+    const fin = decalerJour(lundi, JOURS_SEMAINE);
+    return creneaux.filter(c => {
+        const jour = cleJour(c.debut);
+        return jour >= lundi && jour < fin && estAPourvoir(c) && !estPasse(c);
+    });
 }
 
+// Compteur de la semaine affichée ; « Semaine complète » quand tout est pourvu.
+// Masqué quand la semaine n'a aucun créneau à venir.
 function majProchainLibre() {
-    const libres = prochainsLibres();
+    const libres = libresDeLaSemaine();
+    const fin = decalerJour(lundi, JOURS_SEMAINE);
+    const aVenir = creneaux.some(c => cleJour(c.debut) >= lundi && cleJour(c.debut) < fin && !estPasse(c));
     const bouton = $('prochain-libre');
-    bouton.hidden = libres.length === 0;
-    bouton.textContent = `${libres.length} créneau${libres.length > 1 ? 'x' : ''} à pourvoir`;
+    bouton.hidden = !aVenir;
+    bouton.disabled = libres.length === 0;
+    bouton.classList.toggle('complet', libres.length === 0);
+    bouton.textContent = libres.length
+        ? `${libres.length} créneau${libres.length > 1 ? 'x' : ''} à pourvoir cette semaine`
+        : '✓ Semaine complète';
 }
 
 // ---------- Interactions ----------
@@ -377,14 +395,14 @@ function brancherInterface() {
     $('aujourdhui').addEventListener('click', () => changerSemaine(cleLundi(cleJour(new Date()))));
 
     // Va à la semaine du prochain créneau à pourvoir (le suivant à chaque clic) et ouvre la saisie
+    // Ouvre le prochain créneau à pourvoir de la semaine (le suivant à chaque clic)
     $('prochain-libre').addEventListener('click', () => {
-        const libres = prochainsLibres();
+        const libres = libresDeLaSemaine();
         if (!libres.length) {
             return;
         }
         const courant = libres.findIndex(c => c.id === idSelectionne);
         const cible = libres[(courant + 1) % libres.length];
-        lundi = cleLundi(cleJour(cible.debut));
         ouvrirEdition(cible.id);
         document.querySelector(`.creneau[data-id="${cible.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
@@ -449,7 +467,11 @@ function activerCarte(id) {
 // "Lundi 14 décembre 2026 · 08h30 – 12h30"
 function libelleCreneauComplet(creneau) {
     const jour = formatJour(cleJour(creneau.debut), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    return `${jour.charAt(0).toUpperCase()}${jour.slice(1)} · ${libelleHoraire(creneau)}`;
+    return `${majuscule(jour)} · ${libelleHoraire(creneau)}`;
+}
+
+function majuscule(texte) {
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
 function ouvrirEdition(id) {

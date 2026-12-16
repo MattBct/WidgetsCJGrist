@@ -6,6 +6,12 @@
     --principal-fonce: #172A5E;
     --principal-pale: #E4E9F4;
     --principal-halo: rgba(35, 60, 130, 0.25);
+    /* Créneaux à pourvoir : couleur d'appel, distincte du bleu des créneaux pourvus */
+    --a-pourvoir: #E8590C;
+    --a-pourvoir-fonce: #B8440A;
+    --a-pourvoir-pale: #FFF1E6;
+    --a-pourvoir-survol: #FFE2CC;
+    --a-pourvoir-halo: rgba(232, 89, 12, 0.35);
     --texte: #1d1d1d;
     --texte-doux: #5f5f5f;
     --bordure: #d9d9d9;
@@ -89,14 +95,24 @@ button, input {
 }
 
 .barre button.a-pourvoir {
-    border-color: var(--principal);
-    background: var(--principal);
+    border-color: var(--a-pourvoir);
+    background: var(--a-pourvoir);
     color: #ffffff;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .barre button.a-pourvoir:hover {
-    background: var(--principal-fonce);
+    border-color: var(--a-pourvoir-fonce);
+    background: var(--a-pourvoir-fonce);
+}
+
+/* Tous les créneaux de la semaine sont pourvus */
+.barre button.a-pourvoir.complet {
+    border-color: var(--bordure);
+    background: #ffffff;
+    color: #2b7a3d;
+    font-weight: 600;
+    cursor: default;
 }
 
 .message {
@@ -244,17 +260,49 @@ button, input {
     overflow-wrap: anywhere;
 }
 
-/* À pourvoir : appel à l'inscription */
+/* À pourvoir : appel à l'inscription, mis en avant (couleur d'appel, bordure épaisse, halo pulsé) */
 .creneau.etat-libre {
-    border: 1px dashed var(--principal);
-    border-left: 4px solid var(--principal);
-    background: var(--principal-pale);
+    border: 2px dashed var(--a-pourvoir);
+    border-left: 5px solid var(--a-pourvoir);
+    background: var(--a-pourvoir-pale);
+}
+
+.creneau.etat-libre:not(.passe) {
+    animation: appel 2.4s ease-in-out infinite;
+}
+
+@keyframes appel {
+    0%, 100% { box-shadow: 0 0 0 0 var(--a-pourvoir-halo); }
+    50% { box-shadow: 0 0 0 5px rgba(232, 89, 12, 0); }
+}
+
+.creneau.etat-libre .creneau-horaire {
+    color: var(--a-pourvoir-fonce);
 }
 
 .creneau.etat-libre .creneau-nom {
-    color: var(--principal);
-    font-weight: 600;
-    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--a-pourvoir-fonce);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.icone-libre {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--a-pourvoir);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 /* « Cliquez ici » au survol d'un créneau à pourvoir */
@@ -265,10 +313,10 @@ button, input {
     transform: translate(-50%, -50%);
     padding: 5px 12px;
     border-radius: 999px;
-    background: var(--principal);
+    background: var(--a-pourvoir);
     color: #ffffff;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     opacity: 0;
     transition: opacity 0.15s;
@@ -281,7 +329,48 @@ button, input {
 }
 
 .creneau.etat-libre:hover {
-    background: #d6deef;
+    background: var(--a-pourvoir-survol);
+    box-shadow: 0 0 0 2px var(--a-pourvoir-halo);
+    animation: none;
+}
+
+/* Créneau à pourvoir déjà passé : plus d'appel, simple trace grise */
+.creneau.etat-libre.passe {
+    border-color: var(--bordure);
+    border-left-color: #b5b5b5;
+    background: var(--fond-doux);
+}
+
+.creneau.etat-libre.passe .creneau-horaire,
+.creneau.etat-libre.passe .creneau-nom {
+    color: var(--texte-doux);
+}
+
+.creneau.etat-libre.passe .icone-libre {
+    background: #b5b5b5;
+}
+
+/* Pastille sur l'en-tête d'un jour qui a des créneaux à pourvoir */
+.jour-pastille {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    margin-right: 5px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--a-pourvoir);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    vertical-align: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .creneau.etat-libre:not(.passe) {
+        animation: none;
+    }
 }
 
 /* Mes permanences (nom identique au dernier nom saisi sur ce poste) */

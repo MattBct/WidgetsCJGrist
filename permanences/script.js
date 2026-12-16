@@ -1,10 +1,9 @@
 const FUSEAU = 'Europe/Paris';
 
 const COLONNES = [
-    { name: "Nom", title: "Nom", type: "Text", optional: false, description: "Personne de permanence (vide si personne n'est inscrit). Seule colonne modifiée par le widget." },
+    { name: "Nom", title: "Nom", type: "Text", optional: false, description: "Personne de permanence. Vide : créneau à pourvoir. Seule colonne lue pour savoir si le créneau est pourvu, et seule colonne modifiée par le widget." },
     { name: "Debut", title: "Début", type: "DateTime", optional: false, description: "Date et heure de début du créneau" },
     { name: "Fin", title: "Fin", type: "DateTime", optional: false, description: "Date et heure de fin du créneau" },
-    { name: "Disponible", title: "Disponible", type: "Bool", optional: false, description: "Créneau ouvert à l'inscription. Décoché : créneau fermé, affiché en gris et non modifiable depuis le widget." },
 ];
 
 // Hors de Grist (fichier ouvert directement, ou ?demo), le widget tourne sur des données fictives
@@ -19,7 +18,7 @@ const JOURS_SEMAINE = 7;
 // 8h30–12h30 et 14h–18h. Élargie automatiquement si un créneau en sort.
 const PLAGE_DEFAUT = { debut: 8 * 60, fin: 18 * 60 };
 
-let creneaux = [];                  // { id, nom, debut, fin, disponible }, triés par début
+let creneaux = [];                  // { id, nom, debut, fin }, triés par début
 let lundi = cleLundi(cleJour(new Date()));
 let idEdition = null;               // créneau dont la fenêtre de saisie est ouverte
 let idSelectionne = null;
@@ -34,9 +33,9 @@ brancherInterface();
 
 source.demarrer((records, colonnesOk) => {
     $('message').hidden = colonnesOk;
-    $('message').textContent = colonnesOk ? '' : 'Associez les colonnes Nom, Début, Fin et Disponible dans le panneau de configuration du widget.';
+    $('message').textContent = colonnesOk ? '' : 'Associez les colonnes Nom, Début et Fin dans le panneau de configuration du widget.';
     creneaux = (records || [])
-        .map(r => ({ id: r.id, nom: texte(r.Nom), debut: versDate(r.Debut), fin: versDate(r.Fin), disponible: Boolean(r.Disponible) }))
+        .map(r => ({ id: r.id, nom: texte(r.Nom), debut: versDate(r.Debut), fin: versDate(r.Fin) }))
         .filter(c => c.debut)
         .sort((a, b) => a.debut - b.debut);
     // La ligne en cours de saisie a pu disparaître (filtre, suppression)
@@ -67,7 +66,7 @@ function creerSourceGrist() {
         async lire(rowId) {
             const record = await grist.fetchSelectedRecord(rowId);
             const colonnes = record ? grist.mapColumnNames(record) : null;
-            return colonnes ? { nom: texte(colonnes.Nom), disponible: Boolean(colonnes.Disponible) } : null;
+            return colonnes ? { nom: texte(colonnes.Nom) } : null;
         },
 
         async enregistrerNom(rowId, nom) {
@@ -97,14 +96,12 @@ function creerSourceDemo() {
         for (let jour = 0; jour < 5; jour++) {
             for (const [[h1, m1], [h2, m2]] of [[[8, 30], [12, 30]], [[14, 0], [18, 0]]]) {
                 const n = semaine * 10 + jour * 2 + (h1 > 12 ? 1 : 0);
-                const ferme = jour === 2 && h1 > 12;                      // mercredi après-midi fermé
                 const libre = semaine >= 0 && (n * 7) % 5 === 0;
                 records.push({
                     id: id++,
                     Debut: date(semaine * 7 + jour, h1, m1),
                     Fin: date(semaine * 7 + jour, h2, m2),
-                    Disponible: !ferme,
-                    Nom: ferme || libre || semaine === 2 ? '' : noms[((n % noms.length) + noms.length) % noms.length],
+                    Nom: libre || semaine === 2 ? '' : noms[((n % noms.length) + noms.length) % noms.length],
                 });
             }
         }
@@ -120,7 +117,7 @@ function creerSourceDemo() {
         },
         async lire(rowId) {
             const r = records.find(x => x.id === rowId);
-            return r ? { nom: r.Nom, disponible: r.Disponible } : null;
+            return r ? { nom: r.Nom } : null;
         },
         async enregistrerNom(rowId, nom) {
             await new Promise(resolve => setTimeout(resolve, 250));
@@ -273,13 +270,11 @@ function estPasse(creneau) {
 }
 
 function estAPourvoir(creneau) {
-    return creneau.disponible && !creneau.nom;
+    return !creneau.nom;
 }
 
 function etat(creneau) {
-    if (!creneau.disponible) {
-        return 'ferme';
-    }
+    // Tous les créneaux sont ouverts : seul le nom dit s'il est pourvu
     if (!creneau.nom) {
         return 'libre';
     }
@@ -344,23 +339,18 @@ function afficher() {
 // position : { haut, hauteur, voie, nbVoies } dans la grille horaire
 function carteCreneau(creneau, position) {
     const e = etat(creneau);
-    const modifiable = e !== 'ferme';
     const classes = ['creneau', `etat-${e}`, estPasse(creneau) ? 'passe' : '', creneau.id === idSelectionne ? 'selectionne' : ''].filter(Boolean).join(' ');
     const style = `--haut:${position.haut};--hauteur:${position.hauteur};--voie:${position.voie};--nb-voies:${position.nbVoies}`;
-    const libelleNom = {
-        libre: 'À pourvoir',
-        ferme: creneau.nom || 'Fermé',
-    }[e] ?? creneau.nom;
+    const libelleNom = e === 'libre' ? 'À pourvoir' : creneau.nom;
     // Créneau à pourvoir : l'indication « Cliquez ici » apparaît au survol, sans infobulle
     const titre = {
         libre: '',
-        ferme: 'Créneau fermé',
         moi: 'Votre permanence — cliquer pour modifier ou libérer',
         pris: 'Cliquer pour modifier ou libérer',
     }[e];
 
     return `
-        <article class="${classes}" style="${style}" data-id="${creneau.id}"${titre ? ` title="${echapper(titre)}"` : ''}${modifiable ? ` tabindex="0" role="button" aria-label="${echapper(`${libelleHoraire(creneau)} : ${libelleNom}`)}"` : ''}>
+        <article class="${classes}" style="${style}" data-id="${creneau.id}"${titre ? ` title="${echapper(titre)}"` : ''} tabindex="0" role="button" aria-label="${echapper(`${libelleHoraire(creneau)} : ${libelleNom}`)}">
             <div class="creneau-horaire">${echapper(libelleHoraire(creneau))}</div>
             <div class="creneau-nom">${echapper(libelleNom)}</div>
             ${e === 'libre' ? '<span class="creneau-indication" aria-hidden="true">Cliquez ici</span>' : ''}
@@ -453,12 +443,7 @@ function activerCarte(id) {
         return;
     }
     source.selectionner(id);
-    if (creneau.disponible) {
-        ouvrirEdition(id);
-    } else {
-        idSelectionne = id;
-        afficher();
-    }
+    ouvrirEdition(id);
 }
 
 // "Lundi 14 décembre 2026 · 08h30 – 12h30"
@@ -518,14 +503,10 @@ async function enregistrer(id, nom) {
     enregistrementEnCours = true;
     bloquerFenetre(true);
     try {
-        // Le créneau a pu être pris, libéré ou fermé depuis l'affichage (autre utilisateur)
+        // Le créneau a pu être pris ou libéré depuis l'affichage (autre utilisateur)
         const actuel = await source.lire(id);
         if (!actuel) {
             throw new Error('créneau introuvable');
-        }
-        if (!actuel.disponible) {
-            terminer('Ce créneau vient d’être fermé.');
-            return;
         }
         if (actuel.nom !== creneau.nom) {
             terminer(actuel.nom ? `Ce créneau vient d’être pris par ${actuel.nom}.` : 'Ce créneau vient d’être libéré.');

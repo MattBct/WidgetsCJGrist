@@ -11,8 +11,6 @@
     --bordure: #d9d9d9;
     --ligne-heure: #ececec;
     --fond-doux: #f5f6f9;
-    --ferme-fond: #eeeeee;
-    --ferme-texte: #8a8a8a;
     --hauteur-titre-jour: 30px;
 }
 
@@ -295,24 +293,6 @@ button, input {
 
 .creneau.etat-moi .creneau-horaire {
     color: rgba(255, 255, 255, 0.85);
-}
-
-/* Fermé : non modifiable */
-.creneau.etat-ferme {
-    border-color: var(--bordure);
-    border-left-color: var(--ferme-texte);
-    background: repeating-linear-gradient(135deg, var(--ferme-fond) 0 6px, #f7f7f7 6px 12px);
-    color: var(--ferme-texte);
-    cursor: default;
-}
-
-.creneau.etat-ferme:hover {
-    box-shadow: none;
-}
-
-.creneau.etat-ferme .creneau-nom {
-    font-size: 12px;
-    font-weight: 500;
 }
 
 .creneau.passe:not(.etat-moi) {

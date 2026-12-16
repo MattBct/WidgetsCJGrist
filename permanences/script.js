@@ -9,7 +9,7 @@ const COLONNES = [
 // Hors de Grist (fichier ouvert directement, ou ?demo), le widget tourne sur des données fictives
 const MODE_DEMO = typeof grist === 'undefined' || window.self === window.top || new URLSearchParams(location.search).has('demo');
 
-// Dernier nom saisi sur ce poste : pré-remplit la saisie et repère « mes » permanences
+// Dernier nom saisi sur ce poste : pré-remplit la saisie
 const CLE_NOM = 'permanences-nom';
 
 const JOURS_SEMAINE = 7;
@@ -245,10 +245,6 @@ function texte(valeur) {
     return valeur === null || valeur === undefined ? '' : String(valeur).trim();
 }
 
-function normaliser(nom) {
-    return nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
 function lireNomMemorise() {
     try {
         return localStorage.getItem(CLE_NOM) || '';
@@ -275,11 +271,7 @@ function estAPourvoir(creneau) {
 
 function etat(creneau) {
     // Tous les créneaux sont ouverts : seul le nom dit s'il est pourvu
-    if (!creneau.nom) {
-        return 'libre';
-    }
-    const moi = lireNomMemorise();
-    return moi && normaliser(moi) === normaliser(creneau.nom) ? 'moi' : 'pris';
+    return creneau.nom ? 'pris' : 'libre';
 }
 
 // ---------- Affichage ----------
@@ -350,7 +342,6 @@ function carteCreneau(creneau, position) {
     // Créneau à pourvoir : l'indication « Cliquez ici » apparaît au survol, sans infobulle
     const titre = {
         libre: '',
-        moi: 'Votre permanence — cliquer pour modifier ou libérer',
         pris: 'Cliquer pour modifier ou libérer',
     }[e];
 

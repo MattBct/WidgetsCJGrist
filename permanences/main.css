@@ -6,12 +6,12 @@
     --principal-fonce: #172A5E;
     --principal-pale: #E4E9F4;
     --principal-halo: rgba(35, 60, 130, 0.25);
-    /* Créneaux à pourvoir : couleur d'appel, distincte du bleu des créneaux pourvus */
-    --a-pourvoir: #E8590C;
-    --a-pourvoir-fonce: #B8440A;
-    --a-pourvoir-pale: #FFF1E6;
-    --a-pourvoir-survol: #FFE2CC;
-    --a-pourvoir-halo: rgba(232, 89, 12, 0.35);
+    /* Créneaux à pourvoir : bleu plus vif que le bleu EDIEC des créneaux pourvus, texte en bleu EDIEC */
+    --a-pourvoir: #2E56C7;
+    --a-pourvoir-fonce: #233C82;
+    --a-pourvoir-pale: #E3EBFB;
+    --a-pourvoir-survol: #D0DDF8;
+    --a-pourvoir-halo: rgba(46, 86, 199, 0.35);
     --texte: #1d1d1d;
     --texte-doux: #5f5f5f;
     --bordure: #d9d9d9;
@@ -260,7 +260,7 @@ button, input {
     overflow-wrap: anywhere;
 }
 
-/* À pourvoir : appel à l'inscription, mis en avant (couleur d'appel, bordure épaisse, halo pulsé) */
+/* À pourvoir : appel à l'inscription, mis en avant (bleu vif, bordure épaisse, halo pulsé) */
 .creneau.etat-libre {
     border: 2px dashed var(--a-pourvoir);
     border-left: 5px solid var(--a-pourvoir);
@@ -273,7 +273,7 @@ button, input {
 
 @keyframes appel {
     0%, 100% { box-shadow: 0 0 0 0 var(--a-pourvoir-halo); }
-    50% { box-shadow: 0 0 0 5px rgba(232, 89, 12, 0); }
+    50% { box-shadow: 0 0 0 5px rgba(46, 86, 199, 0); }
 }
 
 .creneau.etat-libre .creneau-horaire {
@@ -373,23 +373,8 @@ button, input {
     }
 }
 
-/* Mes permanences (nom identique au dernier nom saisi sur ce poste) */
-.creneau.etat-moi {
-    background: var(--principal);
-    border-color: var(--principal-fonce);
-    color: #ffffff;
-}
-
-.creneau.etat-moi .creneau-horaire {
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.creneau.passe:not(.etat-moi) {
+.creneau.passe {
     opacity: 0.6;
-}
-
-.creneau.passe.etat-moi {
-    opacity: 0.75;
 }
 
 /* ---------- Fenêtre de saisie du nom ---------- */

@@ -1,0 +1,492 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
+:root {
+    /* Bleu EDIEC */
+    --principal: #233C82;
+    --principal-fonce: #172A5E;
+    --principal-pale: #E4E9F4;
+    --principal-halo: rgba(35, 60, 130, 0.25);
+    --texte: #1d1d1d;
+    --texte-doux: #5f5f5f;
+    --bordure: #d9d9d9;
+    --ligne-heure: #ececec;
+    --fond-doux: #f5f6f9;
+    --ferme-fond: #eeeeee;
+    --ferme-texte: #8a8a8a;
+    --hauteur-titre-jour: 30px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+/* Le calendrier occupe toute la hauteur du widget */
+html, body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    background: #ffffff;
+    color: var(--texte);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+}
+
+button, input {
+    font: inherit;
+}
+
+/* ---------- Barre de navigation ---------- */
+
+.barre {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 12px;
+    background: var(--fond-doux);
+    border-bottom: 2px solid var(--principal);
+}
+
+.logo {
+    display: block;
+    height: 38px;
+    width: auto;
+}
+
+.barre-groupe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.barre-navigation {
+    flex: 1;
+}
+
+.barre h1 {
+    margin: 0 0 0 6px;
+    color: var(--principal);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.barre button {
+    padding: 5px 10px;
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--texte);
+    cursor: pointer;
+}
+
+.barre button:hover {
+    border-color: var(--principal);
+}
+
+.barre button.a-pourvoir {
+    border-color: var(--principal);
+    background: var(--principal);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.barre button.a-pourvoir:hover {
+    background: var(--principal-fonce);
+}
+
+.message {
+    flex: none;
+    margin: 12px 12px 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--principal);
+    background: var(--principal-pale);
+}
+
+/* ---------- Semaine : grille horaire ---------- */
+
+.semaine {
+    flex: 1;
+    min-height: 380px;
+    display: grid;
+    grid-template-columns: 34px repeat(var(--nb-jours, 5), minmax(0, 1fr));
+    gap: 0 6px;
+    padding: 8px 12px 12px 4px;
+}
+
+.jour,
+.graduations {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.jour-titre {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    height: var(--hauteur-titre-jour);
+    margin: 0;
+    padding: 6px 6px 0;
+    border-bottom: 2px solid var(--bordure);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.graduations .jour-titre {
+    border-bottom-color: transparent;
+}
+
+.jour-nom {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: capitalize;
+}
+
+.jour-date {
+    color: var(--texte-doux);
+    font-weight: 500;
+}
+
+.jour.aujourdhui .jour-titre {
+    border-bottom-color: var(--principal);
+    color: var(--principal);
+}
+
+.jour.aujourdhui .jour-date {
+    color: var(--principal);
+}
+
+.jour-passe .jour-titre {
+    color: var(--texte-doux);
+}
+
+/* Corps du jour : une ligne par heure, les créneaux y sont placés selon leur horaire */
+.jour-corps {
+    position: relative;
+    flex: 1;
+}
+
+.jour .jour-corps {
+    background-image: linear-gradient(to bottom, var(--ligne-heure) 1px, transparent 1px);
+    background-size: 100% calc(100% / var(--nb-heures, 10));
+    border-bottom: 1px solid var(--ligne-heure);
+}
+
+.jour.aujourdhui .jour-corps {
+    background-color: rgba(35, 60, 130, 0.03);
+}
+
+.graduation {
+    position: absolute;
+    right: 4px;
+    transform: translateY(-50%);
+    color: var(--texte-doux);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.graduation:first-child {
+    transform: none;
+}
+
+.graduation:last-child {
+    transform: translateY(-100%);
+}
+
+/* ---------- Créneau ---------- */
+
+.creneau {
+    position: absolute;
+    top: var(--haut);
+    height: var(--hauteur);
+    left: calc(var(--voie, 0) / var(--nb-voies, 1) * 100% + 2px);
+    width: calc(100% / var(--nb-voies, 1) - 4px);
+    padding: 6px 8px;
+    border: 1px solid var(--bordure);
+    border-left: 4px solid var(--principal);
+    border-radius: 6px;
+    background: #ffffff;
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+}
+
+.creneau:hover,
+.creneau:focus-visible {
+    box-shadow: 0 0 0 2px var(--principal-halo);
+}
+
+.creneau.selectionne {
+    border-color: var(--principal);
+}
+
+.creneau-horaire {
+    color: var(--texte-doux);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Le nom est l'information principale */
+.creneau-nom {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* À pourvoir : appel à l'inscription */
+.creneau.etat-libre {
+    border: 1px dashed var(--principal);
+    border-left: 4px solid var(--principal);
+    background: var(--principal-pale);
+}
+
+.creneau.etat-libre .creneau-nom {
+    color: var(--principal);
+    font-weight: 600;
+    font-style: italic;
+}
+
+/* « Cliquez ici » au survol d'un créneau à pourvoir */
+.creneau-indication {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--principal);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+}
+
+.creneau.etat-libre:hover .creneau-indication,
+.creneau.etat-libre:focus-visible .creneau-indication {
+    opacity: 1;
+}
+
+.creneau.etat-libre:hover {
+    background: #d6deef;
+}
+
+/* Mes permanences (nom identique au dernier nom saisi sur ce poste) */
+.creneau.etat-moi {
+    background: var(--principal);
+    border-color: var(--principal-fonce);
+    color: #ffffff;
+}
+
+.creneau.etat-moi .creneau-horaire {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Fermé : non modifiable */
+.creneau.etat-ferme {
+    border-color: var(--bordure);
+    border-left-color: var(--ferme-texte);
+    background: repeating-linear-gradient(135deg, var(--ferme-fond) 0 6px, #f7f7f7 6px 12px);
+    color: var(--ferme-texte);
+    cursor: default;
+}
+
+.creneau.etat-ferme:hover {
+    box-shadow: none;
+}
+
+.creneau.etat-ferme .creneau-nom {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.creneau.passe:not(.etat-moi) {
+    opacity: 0.6;
+}
+
+.creneau.passe.etat-moi {
+    opacity: 0.75;
+}
+
+/* ---------- Fenêtre de saisie du nom ---------- */
+
+.fenetre {
+    width: min(380px, calc(100% - 24px));
+    padding: 0;
+    border: none;
+    border-top: 4px solid var(--principal);
+    border-radius: 8px;
+    color: var(--texte);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.fenetre::backdrop {
+    background: rgba(23, 42, 94, 0.35);
+}
+
+.fenetre form {
+    padding: 16px 18px 14px;
+}
+
+.fenetre h2 {
+    margin: 0;
+    color: var(--principal);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.fenetre-creneau {
+    margin: 4px 0 0;
+    color: var(--texte-doux);
+    font-size: 12px;
+}
+
+.fenetre-actuel {
+    margin: 10px 0 0;
+    padding: 6px 9px;
+    border-radius: 5px;
+    background: var(--principal-pale);
+    font-weight: 600;
+}
+
+.fenetre-label {
+    display: block;
+    margin: 14px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fenetre input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--texte);
+    font-size: 14px;
+}
+
+.fenetre input:focus {
+    outline: 2px solid var(--principal);
+    outline-offset: -1px;
+}
+
+.fenetre-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.fenetre-actions button {
+    padding: 6px 12px;
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--texte);
+    cursor: pointer;
+}
+
+.fenetre-actions button.principal {
+    border-color: var(--principal);
+    background: var(--principal);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.fenetre-actions button.principal:hover {
+    background: var(--principal-fonce);
+}
+
+/* Libérer : à gauche, discret */
+.fenetre-actions button.liberer {
+    margin-right: auto;
+    border-color: transparent;
+    padding-left: 0;
+    color: #a03030;
+    text-decoration: underline;
+}
+
+.fenetre-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ---------- Notification ---------- */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    z-index: 10;
+    transform: translateX(-50%);
+    max-width: calc(100% - 24px);
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: var(--texte);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------- Widget étroit : jours empilés, créneaux en liste ---------- */
+
+@media (max-width: 640px) {
+    html, body {
+        height: auto;
+    }
+
+    .logo {
+        height: 30px;
+    }
+
+    .semaine {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        padding: 10px 12px 16px;
+    }
+
+    .graduations {
+        display: none;
+    }
+
+    .jour-titre {
+        justify-content: flex-start;
+        height: auto;
+        padding: 4px 6px;
+    }
+
+    .jour .jour-corps {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 6px;
+        background: none;
+        border-bottom: none;
+    }
+
+    .creneau {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: auto;
+        height: auto;
+    }
+}

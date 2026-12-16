@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <!-- Widget Grist : calendrier léger des permanences de l'EDIEC, vue semaine (grille horaire sur toute la hauteur).
+  Chaque ligne de la table est un créneau (Nom, Début, Fin, Disponible). Un clic sur un créneau ouvert
+  ouvre une fenêtre pour y inscrire un nom (pré-rempli avec le dernier nom saisi sur ce poste), le changer ou le libérer.
+  Ouvrir index.html?demo (ou hors de Grist) pour un aperçu avec des données fictives.
+  Matthieu Bouchet - Déc. 2026
+  -->
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Permanences</title>
+    <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+    <link rel="stylesheet" href="main.css">
+  </head>
+
+  <body>
+    <nav class="barre">
+      <img class="logo" src="logo_EDIEC.png" alt="EDIEC — Équipe de droit international européen et comparé, Faculté de droit, Université Jean Moulin Lyon III">
+      <div class="barre-groupe barre-navigation">
+        <button type="button" id="semaine-precedente" title="Semaine précédente" aria-label="Semaine précédente">‹</button>
+        <button type="button" id="aujourdhui">Aujourd’hui</button>
+        <button type="button" id="semaine-suivante" title="Semaine suivante" aria-label="Semaine suivante">›</button>
+        <h1 id="titre-semaine"></h1>
+      </div>
+      <div class="barre-groupe">
+        <button type="button" id="prochain-libre" class="a-pourvoir" hidden title="Aller au prochain créneau à pourvoir"></button>
+      </div>
+    </nav>
+
+    <p class="message" id="message" hidden></p>
+
+    <main class="semaine" id="semaine"></main>
+
+    <!-- Fenêtre de saisie du nom, ouverte au clic sur un créneau -->
+    <dialog class="fenetre" id="fenetre" aria-labelledby="fenetre-titre">
+      <form id="fenetre-formulaire" autocomplete="off">
+        <h2 id="fenetre-titre"></h2>
+        <p class="fenetre-creneau" id="fenetre-creneau"></p>
+        <p class="fenetre-actuel" id="fenetre-actuel" hidden></p>
+        <label class="fenetre-label" for="fenetre-nom">Votre nom</label>
+        <input type="text" id="fenetre-nom" name="nom" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Prénom NOM">
+        <div class="fenetre-actions">
+          <button type="button" id="fenetre-liberer" class="liberer">Libérer le créneau</button>
+          <button type="button" id="fenetre-annuler">Annuler</button>
+          <button type="submit" id="fenetre-valider" class="principal"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
